@@ -1,0 +1,45 @@
+@page "/jugadores/eliminar/{id:int}"
+@rendermode InteractiveServer
+@using RegistroTic_Tac_Toe.Models
+@inject RegistroTic_Tac_Toe.Data.ApplicationDbContext Context
+@inject NavigationManager Navigation
+
+<PageTitle>Eliminar Jugador</PageTitle>
+
+<div class="card p-3">
+    <h4 class="text-center bg-primary text-white p-2">Eliminar Jugador</h4>
+    <div class="alert alert-danger">¿Estás seguro de que quieres eliminar el Jugador?</div>
+    <div class="card mb-3">
+        <div class="card-body">
+            <b>Datos del Jugador</b>
+            <div><b>JugadorId:</b> @jugador.JugadorId</div>
+            <div><b>Nombre:</b> @jugador.Nombre</div>
+            <div><b>Partidas:</b> @jugador.Partidas</div>
+        </div>
+    </div>
+    <div>
+        <button class="btn btn-danger me-2" @onclick="Eliminar">Eliminar</button>
+        <button class="btn btn-secondary" @onclick="Volver">Volver</button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public int id { get; set; }
+    private Jugadores jugador = new();
+
+    protected override void OnInitialized()
+    {
+        var existente = Context.Jugadores.FirstOrDefault(j => j.JugadorId == id);
+        if (existente != null)
+            jugador = existente;
+    }
+
+    private async Task Eliminar()
+    {
+        Context.Jugadores.Remove(jugador);
+        await Context.SaveChangesAsync();
+        Navigation.NavigateTo("/jugadores/consulta");
+    }
+
+    private void Volver() => Navigation.NavigateTo("/jugadores/consulta");
+}

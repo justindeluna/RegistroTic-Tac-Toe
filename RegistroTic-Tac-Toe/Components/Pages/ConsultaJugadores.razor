@@ -1,0 +1,95 @@
+@page "/jugadores/consulta"
+@rendermode InteractiveServer
+@using RegistroTic_Tac_Toe.Models
+@using Microsoft.EntityFrameworkCore
+@inject RegistroTic_Tac_Toe.Data.ApplicationDbContext Context
+@inject NavigationManager Navigation
+
+<PageTitle>Consulta de Jugadores</PageTitle>
+
+<div class="card p-3">
+    <h3>Consulta de Jugadores</h3>
+    <div class="row mb-3">
+        <div class="col-md-2">
+            <label>Filtrar por:</label>
+            <select class="form-control" @bind="filtroCampo">
+                <option value="JugadorId">JugadorId</option>
+                <option value="Nombre">Nombre</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label>Búsqueda:</label>
+            <input class="form-control" @bind="filtroValor" />
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+            <button class="btn btn-primary w-100" @onclick="Buscar">Buscar</button>
+        </div>
+        <div class="col-md-2 offset-md-2 d-flex align-items-end justify-content-end">
+            <button class="btn btn-success" @onclick="Crear">+ Crear</button>
+        </div>
+    </div>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>JugadorId</th>
+                <th>Nombre</th>
+                <th>Partidas</th>
+                <th>Editar</th>
+                <th>Eliminar</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var jugador in jugadoresFiltrados)
+            {
+                <tr>
+                    <td>@jugador.JugadorId</td>
+                    <td>@jugador.Nombre</td>
+                    <td>@jugador.Partidas</td>
+                    <td>
+                        <button class="btn btn-outline-success" @onclick="() => Editar(jugador.JugadorId)"><span class="bi bi-pencil"></span></button>
+                    </td>
+                    <td>
+                        <button class="btn btn-outline-danger" @onclick="() => Eliminar(jugador.JugadorId)"><span class="bi bi-trash"></span></button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private List<Jugadores> jugadoresFiltrados = new();
+    private string filtroCampo = "JugadorId";
+    private string filtroValor = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarJugadores();
+    }
+
+    private async Task CargarJugadores()
+    {
+        jugadoresFiltrados = await Context.Jugadores.ToListAsync();
+        StateHasChanged();
+    }
+
+    private async Task Buscar()
+    {
+        if (string.IsNullOrWhiteSpace(filtroValor))
+        {
+            await CargarJugadores();
+            return;
+        }
+        if (filtroCampo == "JugadorId" && int.TryParse(filtroValor, out int id))
+            jugadoresFiltrados = await Context.Jugadores.Where(j => j.JugadorId == id).ToListAsync();
+        else if (filtroCampo == "Nombre")
+            jugadoresFiltrados = await Context.Jugadores.Where(j => j.Nombre.Contains(filtroValor)).ToListAsync();
+        else
+            await CargarJugadores();
+        StateHasChanged();
+    }
+
+    private void Crear() => Navigation.NavigateTo("/jugadores/registro");
+    private void Editar(int id) => Navigation.NavigateTo($"/jugadores/registro/{id}");
+    private void Eliminar(int id) => Navigation.NavigateTo($"/jugadores/eliminar/{id}");
+}
